@@ -1,7 +1,5 @@
 
 # Environment variables and secrets
-.env
-.env.*
 !.env.example
 
 # Dependencies
@@ -23,7 +21,6 @@ pnpm-debug.log*
 # Local configuration
 .DS_Store
 Thumbs.db
-.vscode/
 .idea/
 
 # Temporary files
@@ -33,3 +30,4 @@ Thumbs.db
 # Backend uploads (if generated locally)
 backend/uploads/*
 !backend/uploads/.gitkeep
+config.bat

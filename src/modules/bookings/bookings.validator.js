@@ -35,22 +35,22 @@ export const createBookingSchema = z
     guestDetails: bookingFields.guestDetails,
     room: bookingFields.room,
 
-    // Stay dates: both required
+    
     checkIn: bookingFields.checkIn,
     checkOut: bookingFields.checkOut,
 
-    // Guest count
+  
     adults: bookingFields.adults,
     children: bookingFields.children.optional(),
 
-    // Booking details
+    
     source: bookingFields.source.optional(),
     specialRequests: bookingFields.specialRequests.optional(),
 
-    // Payment
+    
     advanceRequired: z.coerce.number().min(0).optional(),
 
-    // Pricing overrides
+    
     pricePerNight: z.coerce.number().positive().optional(),
     discountAmount: z.coerce.number().min(0).optional(),
     discountReason: z.string().trim().max(300).optional(),
@@ -60,30 +60,7 @@ export const createBookingSchema = z
 
   
 
-// export const createBookingSchema = z
-//   .object({
-//     guest: bookingFields.guest.optional(),
-//     guestDetails: bookingFields.guestDetails,
-//     room: bookingFields.room,
-//     checkIn: bookingFields.checkIn,
-//     checkOut: bookingFields.checkOut.optional(),
-//     openEnded: z.boolean().optional(),
 
-//     adults: bookingFields.adults,
-//     children: bookingFields.children.optional(),
-//     source: bookingFields.source.optional(),
-//     specialRequests: bookingFields.specialRequests.optional(),
-
-//     // Payment
-//     paidAmount: z.coerce.number().min(0).optional(),
-//     advanceRequired: z.coerce.number().min(0).optional(),
-
-//     // Pricing
-//     pricePerNight: z.coerce.number().positive().optional(),
-//     discountAmount: z.coerce.number().min(0).optional(),
-//     discountReason: z.string().trim().max(300).optional(),
-//   })
-//   .refine(datesOrder.check, datesOrder.options);
 
 
 export const updateBookingSchema = z

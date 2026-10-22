@@ -78,3 +78,17 @@ export const validateCoupon = async (req, res, next) => {
     next(error);
   }
 };
+
+
+
+export const listGuestOffers = async (req, res, next) => {
+  try {
+    return send(
+      res,
+      "Available offers fetched successfully",
+      await service.listGuestOffers()
+    );
+  } catch (error) {
+    next(error);
+  }
+};

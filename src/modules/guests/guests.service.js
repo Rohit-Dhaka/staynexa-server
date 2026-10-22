@@ -30,7 +30,7 @@ const TEXT_FIELDS = ["name", "email", "gender", "address", "city", "state", "cou
 const hasValue = (value) =>
   typeof value === "string" ? value.trim() !== "" : value !== undefined && value !== null;
 
-// Takes only the fields a guest profile stores, from a booking's guestDetails.
+
 const profileFields = (details = {}) => {
   const out = {};
 
@@ -96,9 +96,9 @@ const assertCanBook = (guest) => {
   }
 };
 
-/* ------------------------ Used by booking creation ------------------------ */
 
-// Finds the guest by phone number, or creates a new profile.
+
+
 export const findOrCreateGuest = async (
   details,
   { actorId = null, accountUserId = null } = {}
@@ -121,7 +121,7 @@ export const findOrCreateGuest = async (
       });
       return { guest, created: true };
     } catch (error) {
-      // Another request created the same guest at the same moment.
+      
       if (error.code !== 11000) throw error;
       guest = await Guest.findOne({ phone });
       if (!guest) throw error;
@@ -172,13 +172,11 @@ export const resolveGuest = async ({
   return guest;
 };
 
-// The guest profile that belongs to a logged-in guest account.
+
 export const getGuestForAccount = (userId) =>
   Guest.findOne({ user: userId }).select("_id").lean();
 
-/* ---------------------------- Lookup and search ---------------------------- */
 
-// Quick check at the booking form: "is this phone number a returning guest?"
 export const lookupGuestByPhone = async (phone) => {
   const normalized = normalizePhone(phone);
 
@@ -195,7 +193,7 @@ export const lookupGuestByPhone = async (phone) => {
   return { guest, stays };
 };
 
-// Type-ahead suggestions (name, phone or email).
+
 export const suggestGuests = async (search = "") => {
   const text = String(search).trim();
   if (text.length < 2) return [];
@@ -389,4 +387,37 @@ export const setGuestFlags = async (id, data = {}) => {
 
   await guest.save();
   return guest;
+};
+
+export const createGuest = async (data, actorId) => {
+  const phone = normalizePhone(data.phone);
+  if (phone.length < 7) throw new ApiError(400, "Enter a valid phone number");
+
+  const exists = await Guest.findOne({ phone }).select("_id").lean();
+  if (exists) throw new ApiError(409, "A guest with this phone number already exists");
+
+  return Guest.create({ ...profileFields(data), phone, createdBy: actorId });
+};
+
+
+export const setGuestActive = async (id, isActive) => {
+  const guest = await Guest.findByIdAndUpdate(id, { isActive }, { new: true });
+  if (!guest) throw new ApiError(404, "Guest not found");
+  return guest;
+};
+
+
+export const deleteGuest = async (id) => {
+  const guest = await Guest.findById(id);
+  if (!guest) throw new ApiError(404, "Guest not found");
+
+  const bookings = await Booking.countDocuments({ guest: guest._id });
+  if (bookings > 0) {
+    throw new ApiError(
+      400,
+      "This guest has bookings and cannot be deleted. Deactivate the profile instead."
+    );
+  }
+
+  await guest.deleteOne();
 };

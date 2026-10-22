@@ -18,7 +18,7 @@ router.post(
   authController.guestSignup
 );
 
-// router.post("/login", authLimiter, validate(loginSchema), authController.login);
+
 router.post("/login",  validate(loginSchema), authController.login);
 
 router.post("/refresh", authController.refresh);

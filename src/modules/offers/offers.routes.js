@@ -7,16 +7,65 @@ import { authorize } from "../../middlewares/role.middleware.js";
 const router = Router();
 
 const MANAGEMENT_ROLES = ["super_admin", "manager"];
+const COUPON_ROLES = ["super_admin", "manager", "guest"];
 
-router.use(protect);
-router.use(authorize(...MANAGEMENT_ROLES));
+// Guest: active offers only
+router.get(
+  "/guest/available",
+  protect,
+  authorize("guest"),
+  controller.listGuestOffers
+);
 
-router.get("/", controller.listOffers);
-router.post("/", controller.createOffer);
-router.post("/validate", controller.validateCoupon);
-router.get("/:id", controller.getOffer);
-router.patch("/:id", controller.updateOffer);
-router.patch("/:id/status", controller.setOfferStatus);
-router.delete("/:id", controller.deleteOffer);
+// Guest and management: coupon preview
+router.post(
+  "/validate",
+  protect,
+  authorize(...COUPON_ROLES),
+  controller.validateCoupon
+);
+
+// Management-only routes
+router.get(
+  "/",
+  protect,
+  authorize(...MANAGEMENT_ROLES),
+  controller.listOffers
+);
+
+router.post(
+  "/",
+  protect,
+  authorize(...MANAGEMENT_ROLES),
+  controller.createOffer
+);
+
+router.get(
+  "/:id",
+  protect,
+  authorize(...MANAGEMENT_ROLES),
+  controller.getOffer
+);
+
+router.patch(
+  "/:id/status",
+  protect,
+  authorize(...MANAGEMENT_ROLES),
+  controller.setOfferStatus
+);
+
+router.patch(
+  "/:id",
+  protect,
+  authorize(...MANAGEMENT_ROLES),
+  controller.updateOffer
+);
+
+router.delete(
+  "/:id",
+  protect,
+  authorize(...MANAGEMENT_ROLES),
+  controller.deleteOffer
+);
 
 export default router;

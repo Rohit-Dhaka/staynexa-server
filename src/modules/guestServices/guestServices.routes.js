@@ -13,28 +13,51 @@ import {
   listRequests,
   updateRequest,
   updateRequestStatus,
+  getMyRequests,
+  createMyRequest,
+  cancelMyRequest,
 } from "./guestServices.controller.js";
 
 const router = Router();
 
 const FRONT_DESK = [ROLES.SUPER_ADMIN, ROLES.MANAGER, ROLES.STAFF];
+
 const MANAGEMENT = [ROLES.SUPER_ADMIN, ROLES.MANAGER];
 
-const validateId = (req, res, next) =>
-  mongoose.isValidObjectId(req.params.id)
-    ? next()
-    : next(new ApiError(400, "Invalid request id"));
+const GUEST_ROLES = [ROLES.GUEST];
+
+const validateId = (req, res, next) => {
+  if (!mongoose.isValidObjectId(req.params.id)) {
+    return next(new ApiError(400, "Invalid request id"));
+  }
+  next();
+};
 
 router.use(protect);
 
-// "/summary" must stay above "/:id".
 router.get("/summary", authorize(...FRONT_DESK), getRequestSummary);
 
 router.get("/", authorize(...FRONT_DESK), listRequests);
 router.post("/", authorize(...FRONT_DESK), createRequest);
 
 router.patch("/:id", authorize(...FRONT_DESK), validateId, updateRequest);
-router.patch("/:id/status", authorize(...FRONT_DESK), validateId, updateRequestStatus);
+
+router.patch( "/:id/status", authorize(...FRONT_DESK), validateId, updateRequestStatus, );
+
 router.delete("/:id", authorize(...MANAGEMENT), validateId, deleteRequest);
+
+
+router.get("/guest/my", authorize(...GUEST_ROLES), getMyRequests);
+
+
+router.post("/guest", authorize(...GUEST_ROLES), createMyRequest);
+
+
+router.post(
+  "/guest/:id/cancel",
+  authorize(...GUEST_ROLES),
+  validateId,
+  cancelMyRequest,
+);
 
 export default router;

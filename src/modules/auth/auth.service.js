@@ -2,6 +2,7 @@ import User from "../users/users.model.js";
 import RefreshToken from "./refreshToken.model.js";
 import ApiError from "../../utils/ApiError.js";
 import { ROLES } from "../../constants/roles.js";
+import { normalizePhone } from "../guests/guests.service.js";
 import Guest from "../guests/guests.model.js";
 import { hashPassword, comparePassword } from "../../utils/hashPassword.js";
 import {
@@ -35,9 +36,11 @@ const issueTokens = async (user, meta = {}) => {
 };
 
 
+
+
 export const guestSignup = async (data, meta) => {
   const email = String(data.email || "").trim().toLowerCase();
-  const phone = String(data.phone || "").trim();
+  const phone = normalizePhone(data.phone);
 
   if (!phone) {
     throw new ApiError(400, "Phone number is required");
@@ -56,31 +59,47 @@ export const guestSignup = async (data, meta) => {
     );
   }
 
-  const guest = await Guest.create({
-    name: data.name,
-    email,
-    phone,
-    gender: data.gender || "male",
-    dateOfBirth: data.dateOfBirth || null,
-    address: data.address?.line1 || data.address || "",
-    city: data.address?.city || data.city || "",
-    state: data.address?.state || data.state || "",
-    country: data.country || "India",
-  });
-
-  let user;
+  let guest;
 
   try {
-    user = await User.create({
+    
+    const user = await User.create({
       name: data.name,
       email,
       phone,
       password: await hashPassword(data.password),
       role: ROLES.GUEST,
-      guestId: guest._id,
     });
+
+    
+    guest = await Guest.create({
+      name: data.name,
+      email,
+      phone,
+      gender: data.gender || "male",
+      dateOfBirth: data.dateOfBirth || null,
+      address: data.address?.line1 || data.address || "",
+      city: data.address?.city || data.city || "",
+      state: data.address?.state || data.state || "",
+      country: data.country || "India",
+      user: user._id,
+    });
+
+    
+    user.guestId = guest._id;
+    await user.save();
+
+    const tokens = await issueTokens(user, meta);
+
+    return {
+      user: sanitizeUser(user),
+      ...tokens,
+    };
   } catch (error) {
-    await Guest.deleteOne({ _id: guest._id });
+    
+    if (guest?._id) {
+      await Guest.deleteOne({ _id: guest._id });
+    }
 
     if (error.code === 11000) {
       throw new ApiError(409, "Email or phone number already registered");
@@ -88,10 +107,8 @@ export const guestSignup = async (data, meta) => {
 
     throw error;
   }
-
-  const tokens = await issueTokens(user, meta);
-  return { user: sanitizeUser(user), ...tokens };
 };
+
 
 
 export const login = async ({ email, password }, meta) => {

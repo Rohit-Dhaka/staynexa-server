@@ -16,9 +16,7 @@ router.use(protect);
 router.get("/summary", authorize(...internal), controller.summary);
 router.get("/calendar", authorize(...internal), controller.calendar);
 
-// router.get("/availability", authorize(...internal), controller.availability);
-// router.post("/bookings", authorize(...internal), controller.createBooking);
-// router.get("/halls", authorize(...internal), controller.listHalls);
+
 
 
 
@@ -51,8 +49,7 @@ router.post("/catering", authorize(...managers), controller.createCatering);
 router.put("/catering/:id", authorize(...managers), controller.updateCatering);
 router.delete("/catering/:id", authorize(...managers), controller.deleteCatering);
 
-// router.get("/bookings", authorize(...internal), controller.listBookings);
-// router.get("/bookings/:id", authorize(...internal), controller.getBooking);
+
 
 router.get(
   "/bookings",

@@ -149,3 +149,18 @@ export const validateFlags = (req, res, next) => {
   req.body = data;
   return next();
 };
+
+export const validateCreateGuest = (req, res, next) => {
+  const body = req.body || {};
+  if (isEmpty(body.name)) return next(new ApiError(400, "Name is required"));
+  if (isEmpty(body.phone)) return next(new ApiError(400, "Phone number is required"));
+  return validateUpdateGuest(req, res, next);
+};
+
+export const validateStatus = (req, res, next) => {
+  if (typeof req.body?.isActive !== "boolean") {
+    return next(new ApiError(400, "isActive must be true or false"));
+  }
+  req.body = { isActive: req.body.isActive };
+  return next();
+};

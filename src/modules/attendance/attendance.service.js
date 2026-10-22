@@ -1,5 +1,4 @@
 import Attendance from "./attendance.model.js";
-// import { createNotification } from "../notifications/notifications.service.js";
 import {createNotification,notifyRoles,} from "../notifications/notifications.service.js";
 import AttendanceSettings from "./attendanceSettings.model.js";
 import Holiday from "./holiday.model.js";
@@ -184,7 +183,7 @@ export const computeMetrics = ({ checkInAt, checkOutAt, settings }) => {
     const outMinute = minutesOfDay(checkOutAt);
     if (outMinute < shiftEnd) out.earlyLeaveMinutes = shiftEnd - outMinute;
 
-    // Overtime = worked time beyond a full day, once it passes the minimum threshold.
+    
     const extra = out.workedMinutes - settings.fullDayMinutes;
     if (extra >= settings.overtimeAfterMinutes) out.overtimeMinutes = extra;
   }
@@ -299,8 +298,7 @@ export const markAttendance = async (data = {}, user) => {
     });
   }
 
-  // await record.save();
-  // return record;
+ 
   await record.save();
 
 await sendAttendanceNotification({
@@ -360,9 +358,7 @@ export const bulkMark = async (data = {}, user) => {
     },
   }));
 
-  // const result = await Attendance.bulkWrite(ops, { ordered: false });
-  // const created = result.upsertedCount || 0;
-  // return { date: dateKey, requested: staff.length, created, skipped: staff.length - created };
+
 
 
   const result = await Attendance.bulkWrite(ops, {
@@ -371,7 +367,7 @@ export const bulkMark = async (data = {}, user) => {
 
 const created = result.upsertedCount || 0;
 
-// Notify only users whose attendance records were newly inserted.
+
 const upsertedIds = result.upsertedIds || {};
 const createdIndexes = Object.keys(upsertedIds).map(Number);
 
@@ -447,8 +443,7 @@ export const clockIn = async (user) => {
     });
   }
 
-  // await record.save();
-  // return record;
+
   await record.save();
 
 await sendAttendanceNotification({
@@ -503,9 +498,6 @@ export const clockOut = async (user) => {
     record.status = deriveStatus(metrics.workedMinutes, settings);
     record.payableUnits = STATUS_UNITS[record.status];
   }
-
-  // await record.save();
-  // return record;
   await record.save();
 
 await sendAttendanceNotification({

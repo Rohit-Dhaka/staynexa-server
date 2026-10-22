@@ -27,26 +27,21 @@ const guestSchema = new mongoose.Schema(
       trim: true,
       maxlength: 20,
     },
-
     email: { type: String, trim: true, lowercase: true, default: "" },
     gender: { type: String, enum: ["male", "female", "other"], default: "male" },
     dateOfBirth: { type: Date, default: null },
-
     address: { type: String, trim: true, default: "" },
     city: { type: String, trim: true, default: "" },
     state: { type: String, trim: true, default: "" },
     country: { type: String, trim: true, default: "India" },
-
     idProof: { type: idProofSchema, default: () => ({}) },
-
     notes: { type: String, trim: true, default: "", maxlength: 500 },
-
     isVip: { type: Boolean, default: false },
     isBlacklisted: { type: Boolean, default: false },
     blacklistReason: { type: String, trim: true, default: "", maxlength: 300 },
-
     isActive: { type: Boolean, default: true },
     createdBy: { type: mongoose.Schema.Types.ObjectId, ref: "User", default: null },
+    user: { type: mongoose.Schema.Types.ObjectId, ref: "User", default: null },
   },
   { timestamps: true }
 );

@@ -44,9 +44,7 @@ export const deleteCatering = handle(async (req) => ({
   message: "Catering package removed successfully",
 }));
 
-// export const listBookings = handle(async (req) => ({ data: await banquet.listBookings(req.query) }));
 
-// export const getBooking = handle(async (req) => ({ data: await banquet.getBooking(req.params.id) }));
 
 
 export const listBookings = handle(async (req) => ({

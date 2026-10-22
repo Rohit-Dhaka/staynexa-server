@@ -307,3 +307,24 @@ export const validateCoupon = async (data = {}) => {
     finalAmount: Math.max(0, Math.round((subtotal - discount) * 100) / 100),
   };
 };
+
+
+export const listGuestOffers = async () => {
+  const now = new Date();
+
+  return Offer.find({
+    status: "ACTIVE",
+    startsAt: { $lte: now },
+    endsAt: { $gte: now },
+    $or: [
+      { usageLimit: null },
+      { usageLimit: { $exists: false } },
+      { $expr: { $lt: ["$usedCount", "$usageLimit"] } },
+    ],
+  })
+    .select(
+      "name code description discountType discountValue maxDiscount minBookingAmount minNights applicableRoomTypes startsAt endsAt"
+    )
+    .sort({ createdAt: -1 })
+    .lean();
+};

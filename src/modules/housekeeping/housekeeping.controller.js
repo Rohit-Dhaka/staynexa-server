@@ -23,7 +23,7 @@ const userIdFrom = (req) => {
   return id;
 };
 
-// Create a housekeeping task.
+
 export const createTask = handle(async (req, res) => {
   const task = await service.createTask(
     req.body,
@@ -51,7 +51,7 @@ export const listTasks = handle(async (req, res) => {
   });
 });
 
-// Fetch a single task.
+
 export const getTaskById = handle(async (req, res) => {
   const task = await service.getTaskById(
     req.params.id,
@@ -65,7 +65,7 @@ export const getTaskById = handle(async (req, res) => {
   });
 });
 
-// Assign a task to a staff member.
+
 export const assignTask = handle(async (req, res) => {
   const task = await service.assignTask(
     req.params.id,
@@ -105,7 +105,7 @@ export const updateTaskStatus = handle(async (req, res) => {
   });
 });
 
-// Inspect a completed task.
+
 export const inspectTask = handle(async (req, res) => {
   const task = await service.inspectTask(
     req.params.id,

@@ -1,4 +1,5 @@
 import mongoose from "mongoose";
+import { normalizePhone, resolveGuest } from "../guests/guests.service.js";
 import {
   createNotification,
   notifyRoles,
@@ -134,6 +135,57 @@ export const pickAdditionalGuests = (list = []) =>
     isChild: Boolean(g.isChild),
     idProof: sanitizeIdProof(g.idProof) || {},
   }));
+
+
+
+const ensureGuestLink = async (user) => {
+  if (user.guestId) return user.guestId;
+
+  const User = mongoose.model("User");
+  const account = await User.findById(user._id).select("name email phone guestId");
+  if (!account) throw fail("Account not found", 404);
+
+  if (account.guestId) {
+    user.guestId = account.guestId;
+    return account.guestId;
+  }
+
+  const phone = normalizePhone(account.phone);
+  const email = account.email?.toLowerCase();
+
+  const or = [];
+  if (phone.length >= 7) or.push({ phone });
+  if (email) or.push({ email });
+
+  let guest = or.length ? await Guest.findOne({ $or: or }) : null;
+
+  if (guest) {
+    if (guest.user && String(guest.user) !== String(account._id)) {
+      throw fail("This guest profile belongs to another account", 409);
+    }
+    if (!guest.user) {
+      guest.user = account._id;
+      await guest.save();
+    }
+  } else {
+    if (phone.length < 7) {
+      throw fail("Add your phone number to your profile before booking", 400);
+    }
+    guest = await Guest.create({
+      name: account.name,
+      email,
+      phone,
+      user: account._id,
+      createdBy: account._id,
+    });
+  }
+
+  account.guestId = guest._id;
+  await account.save({ validateBeforeSave: false });
+
+  user.guestId = guest._id;
+  return guest._id;
+};
 
 const resolveHoldExpiry = (data, checkIn) => {
   const now = new Date();
@@ -366,28 +418,28 @@ export const createBooking = async (data, user, { hold = false } = {}) => {
       ? data.source
       : BOOKING_SOURCE.WALK_IN;
 
-  // Guest details supplied by the booking form.
+  
   const guestDetails = pickGuest(data.guestDetails);
 
   let guestDoc = null;
 
   if (isGuestUser) {
-    // IMPORTANT:
-    // This assumes the authenticated user has a guestId field
-    // that references the Guest collection.
-    const linkedGuestId = user.guestId;
 
-    if (!linkedGuestId) {
-      throw fail("Guest profile login account se linked nahi hai", 403);
-    }
+    const linkedGuestId = await ensureGuestLink(user);
 
     guestDoc = await Guest.findById(linkedGuestId);
 
     if (!guestDoc) {
-      throw fail("Linked guest profile nahi mila", 404);
+      throw fail("Linked guest profile not found", 404);
+    }
+    if (!guestDoc.isActive) {
+      throw fail("This guest profile is inactive", 400);
+    }
+    if (guestDoc.isBlacklisted) {
+      throw fail("This guest cannot make bookings", 403);
     }
 
-    // Use saved profile identity, not identity supplied by the request.
+    
     guestDetails.name = guestDoc.name;
     guestDetails.phone = guestDoc.phone;
     guestDetails.email = guestDoc.email || "";
@@ -398,49 +450,17 @@ export const createBooking = async (data, user, { hold = false } = {}) => {
     if (guestDoc.state) guestDetails.state = guestDoc.state;
     if (guestDoc.country) guestDetails.country = guestDoc.country;
   } else {
-    // Preserve the existing staff booking workflow.
-    if (data.guestId) {
-      guestDoc = await Guest.findById(data.guestId);
+    
+    guestDoc = await resolveGuest({
+      guestId: data.guestId,
+      details: guestDetails,
+      actorId: user._id,
+    });
 
-      if (!guestDoc) {
-        throw fail("Guest nahi mila", 404);
-      }
-    } else {
-      const phone = String(guestDetails.phone || "").trim();
-
-      if (!phone) {
-        throw fail("Guest phone number required hai");
-      }
-
-      guestDoc = await Guest.findOne({ phone });
-
-      if (!guestDoc) {
-        try {
-          guestDoc = await Guest.create({
-            name: guestDetails.name,
-            phone,
-            email: guestDetails.email || "",
-            gender: guestDetails.gender || "male",
-            address: guestDetails.address || "",
-            city: guestDetails.city || "",
-            state: guestDetails.state || "",
-            country: guestDetails.country || "India",
-            idProof: guestDetails.idProof || {},
-            createdBy: user._id,
-          });
-        } catch (error) {
-          if (error.code !== 11000) {
-            throw error;
-          }
-
-          guestDoc = await Guest.findOne({ phone });
-
-          if (!guestDoc) {
-            throw error;
-          }
-        }
-      }
-    }
+    
+    guestDetails.phone = guestDoc.phone;
+    if (!guestDetails.name) guestDetails.name = guestDoc.name;
+    if (!guestDetails.email && guestDoc.email) guestDetails.email = guestDoc.email;
   }
 
   const guestId = guestDoc._id;
@@ -504,8 +524,7 @@ export const createBooking = async (data, user, { hold = false } = {}) => {
     syncBookingTotals(booking, bill);
     await booking.save();
 
-    // Create notifications only after the booking is saved.
-    // Notification failure must not fail an already-created booking.
+
     try {
       const bookingLink = `/bookings/${booking._id}`;
 
@@ -522,7 +541,7 @@ export const createBooking = async (data, user, { hold = false } = {}) => {
         `(${nights} night${nights === 1 ? "" : "s"}).`;
 
       if (isGuestUser) {
-        // Notify the guest who created the online booking.
+        
         await createNotification({
           recipient: user._id || user.id,
           title:
@@ -546,7 +565,7 @@ export const createBooking = async (data, user, { hold = false } = {}) => {
         });
       }
 
-      // Notify staff roles about the new booking.
+      
       await notifyRoles({
         roles: ["super_admin", "manager", "staff"],
         title: notificationTitle,
@@ -598,11 +617,7 @@ export const listBookings = async (query, user) => {
   const and = [];
 
   if (user.role === "guest") {
-    if (!user.guestId) {
-      throw fail("Guest profile login account se linked nahi hai", 403);
-    }
-
-    filter.guest = user.guestId;
+    filter.guest = await ensureGuestLink(user);
   }
 
   if (status) filter.status = { $in: String(status).split(",") };
@@ -702,10 +717,8 @@ export const getBookingById = async (id, user) => {
   if (!booking) throw fail("Booking nahi mili", 404);
 
   if (user.role === "guest") {
-    if (
-      !user.guestId ||
-      String(booking.guest?._id || booking.guest) !== String(user.guestId)
-    ) {
+    const ownGuestId = await ensureGuestLink(user);
+    if (String(booking.guest?._id || booking.guest) !== String(ownGuestId)) {
       throw fail("Booking nahi mili", 404);
     }
   }

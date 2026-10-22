@@ -1,7 +1,7 @@
 import multer from "multer";
 import ApiError from "../utils/ApiError.js";
 
-const MAX_FILE_SIZE = 5 * 1024 * 1024; // 5 MB
+const MAX_FILE_SIZE = 5 * 1024 * 1024; 
 const MAX_FILES = 6;
 
 const imageFilter = (req, file, cb) => {
@@ -30,7 +30,7 @@ const withMulterErrors = (handler) => (req, res, next) => {
   });
 };
 
-// Up to 6 images, field name: "images"
+
 export const uploadRoomTypeImages = withMulterErrors(
   multer({
     storage: multer.memoryStorage(),
@@ -39,7 +39,7 @@ export const uploadRoomTypeImages = withMulterErrors(
   }).array("images", MAX_FILES)
 );
 
-// The frontend sends the text fields as one JSON string in "data"
+
 export const parseJsonData = (req, res, next) => {
   if (req.body?.data) {
     try {

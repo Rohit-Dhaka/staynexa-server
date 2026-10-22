@@ -13,6 +13,9 @@ import {
   listReviews,
   replyToReview,
   updateReviewStatus,
+  getEligibleBookings,
+  getMyReviews,
+  createGuestReview,
 } from "./reviews.controller.js";
 
 const router = Router();
@@ -26,6 +29,26 @@ const validateId = (req, res, next) =>
     : next(new ApiError(400, "Invalid review id"));
 
 router.use(protect);
+
+
+// Guest review routes
+router.get(
+  "/guest/eligible-bookings",
+  authorize(ROLES.GUEST),
+  getEligibleBookings
+);
+
+router.get(
+  "/guest/my",
+  authorize(ROLES.GUEST),
+  getMyReviews
+);
+
+router.post(
+  "/guest",
+  authorize(ROLES.GUEST),
+  createGuestReview
+);
 
 // "/summary" must stay above "/:id".
 router.get("/summary", authorize(...FRONT_DESK), getReviewSummary);
